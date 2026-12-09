@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
+  password String
+}
+
+model Muscle {
+  id           String     @id @default(uuid())
+  name         String     @unique
+  weeklyVolume Int        @default(0)
+  exercises    Exercise[]
+}
+
+model Routine {
+  id        String                @id @default(uuid())
+  exercises ExercisesOnRoutines[]
+}
+
+model Exercise {
+  id              String                @id @default(uuid())
+  name            String
+  primaryMuscle   Muscle                @relation(fields: [primaryMuscleId], references: [id])
+  primaryMuscleId String
+  instructions    String?
+  routines        ExercisesOnRoutines[]
+}
+
+model ExercisesOnRoutines {
+  id         String   @id @default(uuid())
+  routine    Routine  @relation(fields: [routineId], references: [id])
+  routineId  String
+  exercise   Exercise @relation(fields: [exerciseId], references: [id])
+  exerciseId String
+  sets       Int      @default(1)
+}
