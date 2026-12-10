@@ -22,6 +22,16 @@ export const validateUserCreation = [
         .notEmpty().withMessage(`confirm password ${emptyErr}`)
 ]
 
+export const validateLogin = [
+    body("email")
+        .trim()
+        .notEmpty().withMessage(`email ${emptyErr}`)
+        .isEmail().withMessage(`email must be valid`),
+    body("password")
+        .trim()
+        .notEmpty().withMessage(`password ${lengthErr}`)
+]
+
 export const testValidation = (req, res, next) => {
     const errors = validationResult(req)
     if(!errors.isEmpty()) return res.status(400).json(errors)
