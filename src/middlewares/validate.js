@@ -32,6 +32,23 @@ export const validateLogin = [
         .notEmpty().withMessage(`password ${lengthErr}`)
 ]
 
+const validMuscles = ["chest", "back", "shoulders", "biceps", "triceps", "abs", "harmstrings", "quads", "glutes", "adductors", "calves"]
+
+export const validateExercise = [
+    body("name")
+        .trim()
+        .notEmpty().withMessage(`name ${emptyErr}`)
+        .isLength({ min: 1, max: 100 }).withMessage(`name ${lengthErr} 100 characters`),
+    body("primaryMuscle")
+        .notEmpty().withMessage(`primary muscle ${emptyErr}`)
+        .isIn(validMuscles).withMessage(`primary muscle must be ${validMuscles.join(" or ")}`),
+    body("instructions")
+        .optional()
+        .trim()
+        .matches(/^[A-Za-zÀ-ÿ\s]+$/).withMessage(`Instructions must only contain letters and spaces`)
+        .isLength({ min: 1, max: 250 }).withMessage(`name ${lengthErr} 250 characters`),
+]
+
 export const testValidation = (req, res, next) => {
     const errors = validationResult(req)
     if(!errors.isEmpty()) return res.status(400).json(errors)
