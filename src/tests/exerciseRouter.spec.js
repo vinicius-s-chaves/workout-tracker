@@ -35,7 +35,7 @@ describe("exercise router", () => {
     })
 
     describe("POST /api/exercises", () => {
-        it("returns 201 created and exercise info", async () => {
+        it("return 201 created and exercise info", async () => {
             const response = await request(app)
                 .post("/api/exercises")
                 .send({
@@ -66,6 +66,31 @@ describe("exercise router", () => {
             expect(exercise.primaryMuscleId).toBeDefined()
             expect(exercise.name).toBe("chest press")
             expect(exercise.instructions).toBe("lorem impsum dolor sit amet")
+        })
+    })
+
+    describe("GET /api/exercises/:id", () => {
+        it("return the exercise", async () => {
+            const muscle = await prisma.muscle.findUnique({ where: { name: "chest" } })
+            const exercise = await prisma.exercise.create({
+                data: {
+                    name: `${Date.now()}`, primaryMuscleId: muscle.id
+                }
+            })
+            const response = await request(app).get(`/api/exercises/${exercise.id}`)
+
+            expect(response.status).toBe(200)
+            expect(response.body).toHaveProperty("name")
+            expect(response.body).toHaveProperty("primaryMuscle")
+            expect(response.body).toHaveProperty("instructions")
+        })
+
+        it("return 404 if the exercise does not exists", async () => {
+            const response = await request(app).get("/api/exercises/unexistentexercise")
+
+            expect(response.status).toBe(404)
+            expect(response.body).toHaveProperty("message")
+            expect(response.body.message).toBe("Exercise Not Found")
         })
     })
 })

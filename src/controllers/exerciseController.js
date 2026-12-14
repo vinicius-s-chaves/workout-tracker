@@ -13,7 +13,7 @@ export const createExercise = async (req, res, next) => {
     const { name, primaryMuscle, instructions } = req.body
     try {
         const muscle = await prisma.muscle.findUnique({ where: { name: primaryMuscle.toLowerCase() } })
-        if(!muscle) return res.status(400).json({ message: "muscle does not exist in our database" })
+        if(!muscle) return res.status(404).json({ message: "Muscle Not Found" })
         const newExercise = await prisma.exercise.create({
             data: {
                 name,
@@ -25,6 +25,22 @@ export const createExercise = async (req, res, next) => {
             message: "Exercise Created Successfully",
             data: newExercise
         })
+    } catch (error) {
+        next(error)
+    }
+}
+
+export const getExercise = async (req, res, next) => {
+    const { id } = req.params
+    try {
+        const exercise = await prisma.exercise.findUnique({
+            where: { id },
+            include: {
+                primaryMuscle: true
+            }
+        })
+        if(!exercise) return res.status(404).json({ message: "Exercise Not Found" })
+        res.json(exercise)
     } catch (error) {
         next(error)
     }
