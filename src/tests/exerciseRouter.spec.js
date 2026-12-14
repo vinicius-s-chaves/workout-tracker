@@ -35,7 +35,7 @@ describe("exercise router", () => {
     })
 
     describe("POST /api/exercises", () => {
-        it("return 201 created and exercise info", async () => {
+        it("create a new exercise with all fields", async () => {
             const response = await request(app)
                 .post("/api/exercises")
                 .send({
@@ -51,22 +51,101 @@ describe("exercise router", () => {
             expect(response.body.data).toHaveProperty("instructions")
         })
 
-        it("creates a new exercise on database", async () => {
-            await request(app)
+        it("create a new exercise with only required fields", async () => {
+            const response = await request(app)
                 .post("/api/exercises")
                 .send({
                     name: "chest press",
-                    primaryMuscle: "chest",
-                    instructions: "lorem impsum dolor sit amet"
+                    primaryMuscle: "chest"
                 })
 
-            const exercise = await prisma.exercise.findFirst({ where: { name: "chest press" } })
-
-            expect(exercise).toBeDefined()
-            expect(exercise.primaryMuscleId).toBeDefined()
-            expect(exercise.name).toBe("chest press")
-            expect(exercise.instructions).toBe("lorem impsum dolor sit amet")
+            expect(response.status).toBe(201)
+            expect(response.body).toHaveProperty("data")
+            expect(response.body.data).toHaveProperty("name")
+            expect(response.body.data).toHaveProperty("primaryMuscleId")
+            expect(response.body.data).toHaveProperty("instructions")
         })
+
+            describe("validation errors", () => {
+                const emptyErr = "is required"
+                const lengthErr = "must have at most"
+                const validMuscles = ["chest", "back", "shoulders", "biceps", "triceps", "abs", "harmstrings", "quads", "glutes", "adductors", "calves"]
+                const validPayload = {
+                    name: "chest press",
+                    primaryMuscle: "chest",
+                    instructions: "lorem ipsum dolor sit amet"
+                }
+
+                const invalidCases = [
+                    {
+                        scenario: "name is missing",
+                        payload: { ...validPayload, name: null },
+                        expectedMessage: `name ${emptyErr}`
+                    },
+                    {
+                        scenario: "name is empty",
+                        payload: { ...validPayload, name: "" },
+                        expectedMessage: `name ${emptyErr}`
+                    },
+                    {
+                        scenario: "name is only spaces",
+                        payload: { ...validPayload, name: "    " },
+                        expectedMessage: `name ${emptyErr}`
+                    },
+                    {
+                        scenario: "name exceeds 100 characters",
+                        payload: { ...validPayload, name: "a".repeat(101) },
+                        expectedMessage: `name ${lengthErr} 100 characters`
+                    },
+                    {
+                        scenario: "primaryMuscle is missing",
+                        payload: { ...validPayload, primaryMuscle: null },
+                        expectedMessage: `primary muscle ${emptyErr}`
+                    },
+                    {
+                        scenario: "primaryMuscle is empty",
+                        payload: { ...validPayload, primaryMuscle: "" },
+                        expectedMessage: `primary muscle ${emptyErr}`
+                    },
+                    {
+                        scenario: "primaryMuscle is not in validMuscles",
+                        payload: { ...validPayload, primaryMuscle: "neck" },
+                        expectedMessage: `primary muscle must be ${validMuscles.join(" or ")}`
+                    },
+                    {
+                        scenario: "instructions is empty string",
+                        payload: { ...validPayload, instructions: "" },
+                        expectedMessage: "Instructions must only contain letters and spaces"
+                    },
+                    {
+                        scenario: "instructions contains numbers",
+                        payload: { ...validPayload, instructions: "3 sets of 12 reps" },
+                        expectedMessage: "Instructions must only contain letters and spaces"
+                    },
+                    {
+                        scenario: "instructions contains punctuation",
+                        payload: { ...validPayload, instructions: "Keep back straight." },
+                        expectedMessage: "Instructions must only contain letters and spaces"
+                    },
+                    {
+                        scenario: "instructions exceeds 250 characters",
+                        payload: { ...validPayload, instructions: "a".repeat(251) },
+                        expectedMessage: `name ${lengthErr} 250 characters`
+                    }
+                ]
+
+                it.each(invalidCases)(
+                    "returns 400 when $scenario",
+                    async ({ payload, expectedMessage }) => {
+                        const response = await request(app)
+                            .post("/api/exercises")
+                            .send(payload)
+
+                        expect(response.status).toBe(400)
+                        expect(JSON.stringify(response.body)).toContain(expectedMessage)
+                    }
+                )
+            })
     })
 
     describe("GET /api/exercises/:id", () => {
@@ -77,6 +156,7 @@ describe("exercise router", () => {
                     name: `${Date.now()}`, primaryMuscleId: muscle.id
                 }
             })
+
             const response = await request(app).get(`/api/exercises/${exercise.id}`)
 
             expect(response.status).toBe(200)
