@@ -46,7 +46,22 @@ export const validateExercise = [
         .optional()
         .trim()
         .matches(/^[A-Za-zÀ-ÿ\s]+$/).withMessage(`Instructions must only contain letters and spaces`)
-        .isLength({ min: 1, max: 250 }).withMessage(`name ${lengthErr} 250 characters`),
+        .isLength({ min: 1, max: 250 }).withMessage(`Instructions ${lengthErr} 250 characters`)
+]
+
+export const validateExerciseUpdate = [
+    body("name")
+        .trim()
+        .optional()
+        .isLength({ min: 1, max: 100 }).withMessage(`name ${lengthErr} 100 characters`),
+    body("primaryMuscle")
+        .optional()
+        .isIn(validMuscles).withMessage(`primary muscle must be ${validMuscles.join(" or ")}`),
+    body("instructions")
+        .optional()
+        .trim()
+        .matches(/^[A-Za-zÀ-ÿ\s]+$/).withMessage(`Instructions must only contain letters and spaces`)
+        .isLength({ min: 1, max: 250 }).withMessage(`Instructions ${lengthErr} 250 characters`)
 ]
 
 export const testValidation = (req, res, next) => {

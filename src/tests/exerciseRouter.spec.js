@@ -16,6 +16,10 @@ beforeEach(async () => {
     await prisma.exercise.deleteMany()
 })
 
+const emptyErr = "is required"
+const lengthErr = "must have at most"
+const validMuscles = ["chest", "back", "shoulders", "biceps", "triceps", "abs", "harmstrings", "quads", "glutes", "adductors", "calves"]
+
 describe("exercise router", () => {
     describe("GET /api/exercises", () => {
         it("list all exercises", async () => {
@@ -67,9 +71,6 @@ describe("exercise router", () => {
         })
 
             describe("validation errors", () => {
-                const emptyErr = "is required"
-                const lengthErr = "must have at most"
-                const validMuscles = ["chest", "back", "shoulders", "biceps", "triceps", "abs", "harmstrings", "quads", "glutes", "adductors", "calves"]
                 const validPayload = {
                     name: "chest press",
                     primaryMuscle: "chest",
@@ -130,7 +131,7 @@ describe("exercise router", () => {
                     {
                         scenario: "instructions exceeds 250 characters",
                         payload: { ...validPayload, instructions: "a".repeat(251) },
-                        expectedMessage: `name ${lengthErr} 250 characters`
+                        expectedMessage: `Instructions ${lengthErr} 250 characters`
                     }
                 ]
 
@@ -153,7 +154,7 @@ describe("exercise router", () => {
             const muscle = await prisma.muscle.findUnique({ where: { name: "chest" } })
             const exercise = await prisma.exercise.create({
                 data: {
-                    name: `${Date.now()}`, primaryMuscleId: muscle.id
+                    name: "chest dips", primaryMuscleId: muscle.id
                 }
             })
 
@@ -171,6 +172,105 @@ describe("exercise router", () => {
             expect(response.status).toBe(404)
             expect(response.body).toHaveProperty("message")
             expect(response.body.message).toBe("Exercise Not Found")
+        })
+    })
+
+    describe("PUT /api/exercises/:id", () => {
+        it("updates a existent exercise", async () => {
+            const exercise = await request(app)
+                .post("/api/exercises")
+                .send({
+                    name: "chest press",
+                    primaryMuscle: "chest",
+                    instructions: "lorem impsum dolor sit amet"
+                })
+
+            const response = await request(app)
+                .put(`/api/exercises/${exercise.body.data.id}`)
+                .send({
+                    name: "pull over",
+                    primaryMuscle: "back",
+                    instructions: "lorem inpsum"
+                })
+
+            expect(response.status).toBe(200)
+            expect(response.body).toHaveProperty("data")
+            expect(response.body.data.name).toBe("pull over")
+            expect(response.body.data.primaryMuscle.name).toBe("back")
+            expect(response.body.data.instructions).toBe("lorem inpsum")
+        })
+
+        it("return 404 if the exercise does not exist", async () => {
+            const response = await request(app)
+                .put("/api/exercises/nonexistentexercise")
+                .send({
+                    name: "pull over",
+                    primaryMuscle: "back",
+                    instructions: "lorem inpsum"
+                })
+
+            expect(response.status).toBe(404)
+            expect(response.body.message).toBe("Exercise Not Found")
+        })
+
+        it("acepts any paramater as optional", async () => {
+            const exercise = await request(app)
+                .post("/api/exercises")
+                .send({
+                    name: "chest press",
+                    primaryMuscle: "chest",
+                    instructions: "lorem impsum dolor sit amet"
+                })
+
+            const response = await request(app)
+                .put(`/api/exercises/${exercise.body.data.id}`)
+                .send({})
+
+            expect(response.status).toBe(200)
+            expect(response.body).toHaveProperty("data")
+            expect(response.body.data.name).toBe("chest press")
+            expect(response.body.data.primaryMuscle.name).toBe("chest")
+            expect(response.body.data.instructions).toBe("lorem impsum dolor sit amet")
+        })
+
+        describe("validation errors", () => {
+            const invalidCases = [
+                {
+                    scenario: "name exceeds 100 characters",
+                    payload: { name: "a".repeat(101) },
+                    expectedMessage: `name ${lengthErr} 100 characters`
+                },
+                {
+                    scenario: "primary muscle does not exists",
+                    payload: { primaryMuscle: "neck" },
+                    expectedMessage: `primary muscle must be ${validMuscles.join(" or ")}`
+                },
+                {
+                    scenario: "instructions exceeds 250 characters",
+                    payload: { instructions: "a".repeat(251) },
+                    expectedMessage: `Instructions ${lengthErr} 250 characters`
+                }
+            ]
+
+            it.each(invalidCases)(
+                "returns 400 when $scenario",
+                async ({ payload, expectedMessage }) => {
+                    const exercise = await request(app)
+                        .post("/api/exercises")
+                        .send({
+                            name: "chest press",
+                            primaryMuscle: "chest",
+                            instructions: "lorem impsum dolor sit amet"
+                        })
+
+                    const response = await request(app)
+                        .put(`/api/exercises/${exercise.body.data.id}`)
+                        .send(payload)
+
+                    expect(response.status).toBe(400)
+                    expect(JSON.stringify(response.body)).toContain(expectedMessage)
+                }
+            )
         })
     })
 })

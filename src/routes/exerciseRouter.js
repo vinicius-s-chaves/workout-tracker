@@ -1,6 +1,11 @@
 import { Router } from "express";
-import { createExercise, getExercise, listExercises } from "../controllers/exerciseController.js";
-import { testValidation, validateExercise } from "../middlewares/validate.js";
+import {
+    createExercise,
+    getExercise,
+    listExercises,
+    updateExercise
+} from "../controllers/exerciseController.js";
+import { testValidation, validateExercise, validateExerciseUpdate } from "../middlewares/validate.js";
 import { authenticateToken } from "../middlewares/authenticateToken.js";
 
 const exerciseRouter = Router()
@@ -8,5 +13,6 @@ const exerciseRouter = Router()
 exerciseRouter.get("/", listExercises)
 exerciseRouter.post("/", validateExercise, testValidation, createExercise)
 exerciseRouter.get("/:id", getExercise)
+exerciseRouter.put("/:id", validateExerciseUpdate, testValidation, updateExercise)
 
 export { exerciseRouter }
