@@ -77,3 +77,16 @@ export const updateExercise = async (req, res, next) => {
         next(error)
     }
 }
+
+export const deleteExercise = async (req, res, next) => {
+    const { id } = req.params
+    try {
+        const exercise = await prisma.exercise.findUnique({ where: { id } })
+        if(!exercise) return res.status(404).json({ message: "Exercise Not Found" })
+
+        await prisma.exercise.delete({ where: { id } })
+        res.json({ message: "Exercise Deleted Successfully" })
+    } catch (error) {
+        next(error)
+    }
+}

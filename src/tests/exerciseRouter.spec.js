@@ -273,4 +273,30 @@ describe("exercise router", () => {
             )
         })
     })
+
+    describe("DELETE /api/exercises/:id", () => {
+        it("deletes a exercise", async () => {
+            const exercise = await request(app)
+                        .post("/api/exercises")
+                        .send({
+                            name: "chest press",
+                            primaryMuscle: "chest",
+                            instructions: "lorem impsum dolor sit amet"
+                        })
+            
+            const response = await request(app)
+                .delete(`/api/exercises/${exercise.body.data.id}`)
+
+            expect(response.status).toBe(200)
+            expect(response.body.message).toBe("Exercise Deleted Successfully")
+        })
+
+        it("returns 404 if exercise does not exist", async () => {
+            const response = await request(app)
+                .delete("/api/exercises/nonexistentexercise")
+
+            expect(response.status).toBe(404)
+            expect(response.body.message).toBe("Exercise Not Found")
+        })
+    })
 })
