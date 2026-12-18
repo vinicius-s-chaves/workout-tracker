@@ -12,9 +12,9 @@ import { authenticateToken } from "../middlewares/authenticateToken.js";
 const exerciseRouter = Router()
 
 exerciseRouter.get("/", listExercises)
-exerciseRouter.post("/", validateExercise, testValidation, createExercise)
+exerciseRouter.post("/", authenticateToken, validateExercise, testValidation, createExercise)
 exerciseRouter.get("/:id", getExercise)
-exerciseRouter.put("/:id", validateExerciseUpdate, testValidation, updateExercise)
-exerciseRouter.delete("/:id", deleteExercise)
+exerciseRouter.put("/:id", authenticateToken, validateExerciseUpdate, testValidation, updateExercise)
+exerciseRouter.delete("/:id", authenticateToken, deleteExercise)
 
 export { exerciseRouter }

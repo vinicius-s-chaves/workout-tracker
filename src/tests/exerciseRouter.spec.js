@@ -4,12 +4,17 @@ import { describe, it, expect, beforeAll, beforeEach } from "vitest"
 import app from "../app.js"
 import { prisma } from "../lib/prisma.js"
 import { populateMuscles } from "../prisma/seed.js"
+import { getAuthToken } from "./helpers/auth.js"
+
+let token
 
 beforeAll(async() => {
     process.env.NODE_ENV = "test"
     await prisma.exercise.deleteMany()
     await prisma.muscle.deleteMany()
     await populateMuscles()
+
+    token = await getAuthToken()
 })
 
 beforeEach(async () => {
@@ -42,6 +47,7 @@ describe("exercise router", () => {
         it("create a new exercise with all fields", async () => {
             const response = await request(app)
                 .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "chest press",
                     primaryMuscle: "chest",
@@ -58,6 +64,7 @@ describe("exercise router", () => {
         it("create a new exercise with only required fields", async () => {
             const response = await request(app)
                 .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "chest press",
                     primaryMuscle: "chest"
@@ -68,6 +75,14 @@ describe("exercise router", () => {
             expect(response.body.data).toHaveProperty("name")
             expect(response.body.data).toHaveProperty("primaryMuscleId")
             expect(response.body.data).toHaveProperty("instructions")
+        })
+
+        it("return 401 when token is invalid", async () => {
+            const response = await request(app)
+                .post("/api/exercises")
+                .set({ authorization: "invalidtoken"})
+
+            expect(response.status).toBe(401)
         })
 
             describe("validation errors", () => {
@@ -140,6 +155,7 @@ describe("exercise router", () => {
                     async ({ payload, expectedMessage }) => {
                         const response = await request(app)
                             .post("/api/exercises")
+                            .set({ authorization: `Bearer ${token}` })
                             .send(payload)
 
                         expect(response.status).toBe(400)
@@ -179,6 +195,7 @@ describe("exercise router", () => {
         it("updates a existent exercise", async () => {
             const exercise = await request(app)
                 .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "chest press",
                     primaryMuscle: "chest",
@@ -187,6 +204,7 @@ describe("exercise router", () => {
 
             const response = await request(app)
                 .put(`/api/exercises/${exercise.body.data.id}`)
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "pull over",
                     primaryMuscle: "back",
@@ -199,23 +217,47 @@ describe("exercise router", () => {
             expect(response.body.data.primaryMuscle.name).toBe("back")
             expect(response.body.data.instructions).toBe("lorem inpsum")
         })
-
+        
+        it("acepts any paramater as optional", async () => {
+            const exercise = await request(app)
+                .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
+                .send({
+                    name: "chest press",
+                    primaryMuscle: "chest",
+                    instructions: "lorem impsum dolor sit amet"
+                })
+                
+                const response = await request(app)
+                .put(`/api/exercises/${exercise.body.data.id}`)
+                .set({ authorization: `Bearer ${token}` })
+                .send({})
+                
+                expect(response.status).toBe(200)
+                expect(response.body).toHaveProperty("data")
+                expect(response.body.data.name).toBe("chest press")
+                expect(response.body.data.primaryMuscle.name).toBe("chest")
+                expect(response.body.data.instructions).toBe("lorem impsum dolor sit amet")
+            })
+            
         it("return 404 if the exercise does not exist", async () => {
             const response = await request(app)
                 .put("/api/exercises/nonexistentexercise")
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "pull over",
                     primaryMuscle: "back",
                     instructions: "lorem inpsum"
                 })
-
+            
             expect(response.status).toBe(404)
             expect(response.body.message).toBe("Exercise Not Found")
         })
 
-        it("acepts any paramater as optional", async () => {
+        it("return 401 when token is invalid", async () => {
             const exercise = await request(app)
                 .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
                 .send({
                     name: "chest press",
                     primaryMuscle: "chest",
@@ -224,13 +266,9 @@ describe("exercise router", () => {
 
             const response = await request(app)
                 .put(`/api/exercises/${exercise.body.data.id}`)
-                .send({})
+                .set({ authorization: "invalidtoken"})
 
-            expect(response.status).toBe(200)
-            expect(response.body).toHaveProperty("data")
-            expect(response.body.data.name).toBe("chest press")
-            expect(response.body.data.primaryMuscle.name).toBe("chest")
-            expect(response.body.data.instructions).toBe("lorem impsum dolor sit amet")
+            expect(response.status).toBe(401)
         })
 
         describe("validation errors", () => {
@@ -257,6 +295,7 @@ describe("exercise router", () => {
                 async ({ payload, expectedMessage }) => {
                     const exercise = await request(app)
                         .post("/api/exercises")
+                        .set({ authorization: `Bearer ${token}` })
                         .send({
                             name: "chest press",
                             primaryMuscle: "chest",
@@ -265,6 +304,7 @@ describe("exercise router", () => {
 
                     const response = await request(app)
                         .put(`/api/exercises/${exercise.body.data.id}`)
+                        .set({ authorization: `Bearer ${token}` })
                         .send(payload)
 
                     expect(response.status).toBe(400)
@@ -278,6 +318,7 @@ describe("exercise router", () => {
         it("deletes a exercise", async () => {
             const exercise = await request(app)
                         .post("/api/exercises")
+                        .set({ authorization: `Bearer ${token}` })
                         .send({
                             name: "chest press",
                             primaryMuscle: "chest",
@@ -286,6 +327,7 @@ describe("exercise router", () => {
             
             const response = await request(app)
                 .delete(`/api/exercises/${exercise.body.data.id}`)
+                .set({ authorization: `Bearer ${token}` })
 
             expect(response.status).toBe(200)
             expect(response.body.message).toBe("Exercise Deleted Successfully")
@@ -294,9 +336,27 @@ describe("exercise router", () => {
         it("returns 404 if exercise does not exist", async () => {
             const response = await request(app)
                 .delete("/api/exercises/nonexistentexercise")
+                .set({ authorization: `Bearer ${token}` })
 
             expect(response.status).toBe(404)
             expect(response.body.message).toBe("Exercise Not Found")
+        })
+
+        it("return 401 when token is invalid", async () => {
+            const exercise = await request(app)
+                .post("/api/exercises")
+                .set({ authorization: `Bearer ${token}` })
+                .send({
+                    name: "chest press",
+                    primaryMuscle: "chest",
+                    instructions: "lorem impsum dolor sit amet"
+                })
+
+            const response = await request(app)
+                .delete(`/api/exercises/${exercise.body.data.id}`)
+                .set({ authorization: "invalidtoken"})
+
+            expect(response.status).toBe(401)
         })
     })
 })
